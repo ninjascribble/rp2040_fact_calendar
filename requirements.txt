@@ -5,8 +5,9 @@ displayio
 fourwire
 busio
 adafruit_ssd1683
-terminalio
 adafruit_display_text
+adafruit_ticks
 os
 struct
 microcontroller
+font_raleway_black_24

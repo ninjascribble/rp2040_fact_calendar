@@ -13,11 +13,11 @@ import displayio
 import fourwire
 import busio
 import adafruit_ssd1683
-import terminalio
 import os
 import struct
 import microcontroller
-from adafruit_display_text import label
+from adafruit_display_text import label, bitmap_label
+from font_raleway_black_24 import FONT as RALEWAY_BLACK_24
 
 displayio.release_displays()
 
@@ -35,8 +35,6 @@ display_bus = fourwire.FourWire(
     spi, command=epd_dc, chip_select=epd_cs, reset=epd_reset, baudrate=1000000
 )
 
-foo = displayio.OnDiskBitmap("/display-ruler.bmp")
-bar = displayio.OnDiskBitmap("/astrographix_visuals-explosion-1497200_400.bmp")
 display = adafruit_ssd1683.SSD1683(
     display_bus,
     width=400,
@@ -63,28 +61,17 @@ def getDate():
 def updateDisplay():
     global display
 
-    cycle = alarm.sleep_memory[0]
-
-    if cycle == None:
-        cycle = 0
-
     g = displayio.Group()
-    pic = foo if cycle % 2 == 0 else bar
-    t = displayio.TileGrid(pic, pixel_shader=pic.pixel_shader)
-    g.append(t)
-
     year, month, day = getDate()
     text = f"{year}-{month}-{day}"
-    font = terminalio.FONT
-    color = 0x000000
-    text_area = label.Label(font, text=text, color=color)
+    color = 0xFFFFFF
+    text_area = bitmap_label.Label(RALEWAY_BLACK_24, text=text, color=color)
     text_area.x = 100
     text_area.y = 80
     g.append(text_area)
 
     display.root_group = g
     display.refresh()
-    alarm.sleep_memory[0] = cycle + 1
 
     saveDate(int(year), int(month), int(day) + 1)
 
