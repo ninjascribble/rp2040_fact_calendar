@@ -25,6 +25,21 @@ displayio.release_displays()
 NVM_FORMAT = "HBB"
 NVM_SIZE = struct.calcsize(NVM_FORMAT)
 
+MONTHS = {
+    1: "JAN",
+    2: "FEB",
+    3: "MAR",
+    4: "APR",
+    5: "MAY",
+    6: "JUN",
+    7: "JUL",
+    8: "AUG",
+    9: "SEP",
+    10: "OCT",
+    11: "NOV",
+    12: "DEC",
+}
+
 # this pinout is for the Feather RP2040 ThinkInk
 spi = busio.SPI(board.EPD_SCK, MOSI=board.EPD_MOSI, MISO=None)
 epd_cs = board.EPD_CS
@@ -35,6 +50,7 @@ display_bus = fourwire.FourWire(
     spi, command=epd_dc, chip_select=epd_cs, reset=epd_reset, baudrate=1000000
 )
 
+background = displayio.OnDiskBitmap("/background.bmp")
 display = adafruit_ssd1683.SSD1683(
     display_bus,
     width=400,
@@ -63,12 +79,15 @@ def updateDisplay():
 
     g = displayio.Group()
     year, month, day = getDate()
-    text = f"{year}-{month}-{day}"
-    color = 0xFFFFFF
-    text_area = bitmap_label.Label(RALEWAY_BLACK_24, text=text, color=color)
-    text_area.x = 100
-    text_area.y = 80
-    g.append(text_area)
+
+    t = displayio.TileGrid(background, pixel_shader=background.pixel_shader)
+    g.append(t)
+
+    txtMonth = bitmap_label.Label(RALEWAY_BLACK_24, text=f"{MONTHS[month]}", color=0x000000)
+    txtMonth.anchored_position = (0.5, 0.5)
+    txtMonth.x = 10
+    txtMonth.y = 10
+    g.append(txtMonth)
 
     display.root_group = g
     display.refresh()
