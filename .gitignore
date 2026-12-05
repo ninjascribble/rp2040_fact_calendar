@@ -1,0 +1,19 @@
+# Project Specific
+resources
+
+# Board binaries & runtime files
+src/lib/
+src/sd/
+src/boot_out.txt
+.Trashes
+.fseventsd
+.Spotlight-V100
+
+# Secrets & Local Config
+settings.toml
+!settings.toml.example
+
+# Editor Config
+.vscode
+__pycache__/
+*.py[cod]
