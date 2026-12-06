@@ -2,7 +2,7 @@
 resources
 
 # Board binaries & runtime files
-src/lib/
+lib/
 src/sd/
 src/boot_out.txt
 .Trashes

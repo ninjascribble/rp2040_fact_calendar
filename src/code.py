@@ -1,11 +1,3 @@
-# SPDX-FileCopyrightText: 2017 Scott Shawcroft, written for Adafruit Industries
-# SPDX-FileCopyrightText: Copyright (c) 2023 Jose D. Montoya
-#
-# SPDX-License-Identifier: Unlicense
-
-'''Simple test for the Adafruit 2.13" Tri-Color eInk Display
-with the Feather RP2040 ThinkInk'''
-
 import alarm
 import time
 import board
@@ -16,8 +8,12 @@ import adafruit_ssd1683
 import os
 import struct
 import microcontroller
-from adafruit_display_text import label, bitmap_label
-from font_raleway_black_24 import FONT as RALEWAY_BLACK_24
+from adafruit_display_text import bitmap_label, wrap_text_to_pixels
+from adafruit_datetime import date
+from font_raleway_black_36 import FONT as RALEWAY_BLACK_36
+from font_raleway_bold_18 import FONT as RALEWAY_BOLD_18
+from font_league_spartan_black_24 import FONT as LEAGUE_SPARTAN_BLACK_24
+from font_league_spartan_black_48 import FONT as LEAGUE_SPARTAN_BLACK_48
 
 displayio.release_displays()
 
@@ -40,6 +36,16 @@ MONTHS = {
     12: "DEC",
 }
 
+WEEKDAYS = {
+    0: "MON",
+    1: "TUE",
+    2: "WED",
+    3: "THU",
+    4: "FRI",
+    5: "SAT",
+    6: "SUN",
+}
+
 # this pinout is for the Feather RP2040 ThinkInk
 spi = busio.SPI(board.EPD_SCK, MOSI=board.EPD_MOSI, MISO=None)
 epd_cs = board.EPD_CS
@@ -58,41 +64,69 @@ display = adafruit_ssd1683.SSD1683(
     highlight_color=0xFF0000,
     busy_pin=epd_busy,
     rotation=0,
-    seconds_per_frame=5,
+    seconds_per_frame=60,
 )
 
-def saveDate(year: int, month: int, day: int):
-    microcontroller.nvm[0:NVM_SIZE] = struct.pack(NVM_FORMAT, year, month, day)
+def saveDate(date):
+    microcontroller.nvm[0:NVM_SIZE] = struct.pack(NVM_FORMAT, date.year, date.month, date.day)
 
 def getDate():
     year, month, day = struct.unpack(NVM_FORMAT, microcontroller.nvm[0:NVM_SIZE])
 
-    if os.getenv("USE_DEFAULT_STATE", 0) == 1 or year == 0xFFFF:
-        year = os.getenv("DEFAULT_YEAR", 1970)
-        month = os.getenv("DEFAULT_MONTH", 1)
-        day = os.getenv("DEFAULT_DAY", 1)
+    if int(os.getenv("USE_DEFAULT_STATE", 0)) == 1 or year == 0xFFFF:
+        year = int(os.getenv("DEFAULT_YEAR", 1970))
+        month = int(os.getenv("DEFAULT_MONTH", 1))
+        day = int(os.getenv("DEFAULT_DAY", 1))
 
-    return year, month, day
+    return date(year, month, day)
 
 def updateDisplay():
     global display
 
     g = displayio.Group()
-    year, month, day = getDate()
+    date = getDate()
+    year = date.year
+    month = date.month
+    day = date.day
+    weekday = date.weekday()
 
     t = displayio.TileGrid(background, pixel_shader=background.pixel_shader)
     g.append(t)
 
-    txtMonth = bitmap_label.Label(RALEWAY_BLACK_24, text=f"{MONTHS[month]}", color=0x000000)
-    txtMonth.anchored_position = (0.5, 0.5)
-    txtMonth.x = 10
-    txtMonth.y = 10
+    txtDay = bitmap_label.Label(RALEWAY_BLACK_36, text=f"{WEEKDAYS[weekday]}", color=0x000000)
+    txtDay.anchor_point = (.5, 1)
+    txtDay.anchored_position = (42, 10)
+    g.append(txtDay)
+
+    txtDate = bitmap_label.Label(LEAGUE_SPARTAN_BLACK_48, text=f"{day}", color=0x000000)
+    txtDate.anchor_point = (.5, 1)
+    txtDate.anchored_position = (42, 57)
+    g.append(txtDate)
+
+    txtMonth = bitmap_label.Label(RALEWAY_BLACK_36, text=f"{MONTHS[month]}", color=0x000000)
+    txtMonth.anchor_point = (.5, 1)
+    txtMonth.anchored_position = (42, 195)
     g.append(txtMonth)
+
+    txtYear = bitmap_label.Label(LEAGUE_SPARTAN_BLACK_24, text=f"{year}", color=0x000000)
+    txtYear.anchor_point = (.5, 1)
+    txtYear.anchored_position = (42, 270)
+    g.append(txtYear)
+
+    fact = "From 1948 to 1958, a Florida man tricked locals into thinking a 15-foot-tall penguin had visited their local beach by wearing giant cast-iron shoes shaped like penguin feet."
+    lines = wrap_text_to_pixels(fact, 280, RALEWAY_BOLD_18)
+    text = "\n".join(lines)
+
+    txtFact = bitmap_label.Label(RALEWAY_BOLD_18, text=text, color=0x000000, line_spacing=0.9)
+    txtFact.anchor_point = (0, .5)
+    txtFact.anchored_position = (100, 140)
+    g.append(txtFact)
 
     display.root_group = g
     display.refresh()
 
-    saveDate(int(year), int(month), int(day) + 1)
+    tomorrow = date.fromordinal(date.toordinal() + 1)
+    saveDate(tomorrow)
 
 def goToSleep():
     # time alarm is expensive, so use a pin alarm and pushbutton instead
