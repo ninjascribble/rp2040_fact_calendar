@@ -1,11 +1,11 @@
 import alarm
-import time
 import board
 import displayio
 import fourwire
 import busio
 import adafruit_ssd1683
 import os
+import random
 import struct
 import microcontroller
 from adafruit_display_text import bitmap_label, wrap_text_to_pixels
@@ -80,6 +80,15 @@ def getDate():
 
     return date(year, month, day)
 
+def getFact():
+    index = random.randint(0, 1690)
+    x = 0
+    with open("facts.txt", "r") as f:
+        while x < index:
+            f.readline()
+            x += 1
+        return f.readline()
+
 def updateDisplay():
     global display
 
@@ -113,7 +122,7 @@ def updateDisplay():
     txtYear.anchored_position = (42, 270)
     g.append(txtYear)
 
-    fact = "From 1948 to 1958, a Florida man tricked locals into thinking a 15-foot-tall penguin had visited their local beach by wearing giant cast-iron shoes shaped like penguin feet."
+    fact = getFact()
     lines = wrap_text_to_pixels(fact, 280, RALEWAY_BOLD_18)
     text = "\n".join(lines)
 
